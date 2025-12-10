@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Encuesta de satisfacción</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    /* Ocupa toda la pantalla, fondo negro y texto blanco */
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #000000;   /* FONDO NEGRO */
+      color: #ffffff;        /* TEXTO BLANCO */
+    }
+
+    .app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    p {
+      font-size: 1.2rem;
+      margin-top: 0;
+      margin-bottom: 2rem;
+    }
+
+    .faces {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 900px;
+    }
+
+    .face {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.6);
+      user-select: none;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .face:active {
+      transform: scale(0.93);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+
+    /* Colores de peor a mejor */
+    .face-1 { background: #f44336; }   /* Muy mal */
+    .face-2 { background: #ff9800; }   /* Mal */
+    .face-3 { background: #ffc107; }   /* Regular */
+    .face-4 { background: #8bc34a; }   /* Bien */
+    .face-5 { background: #4caf50; }   /* Excelente */
+
+    .face span {
+      filter: drop-shadow(0 1px 1px rgba(0,0,0,0.6));
+    }
+
+    /* Pantalla de gracias */
+    .thanks {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .thanks h2 {
+      font-size: 2rem;
+      margin: 0;
+    }
+
+    .thanks p {
+      font-size: 1.2rem;
+      margin: 0;
+    }
+
+    .selected-face {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.7);
+    }
+
+    .footer {
+      position: fixed;
+      bottom: 8px;
+      right: 12px;
+      font-size: 0.7rem;
+      opacity: 0.6;
+    }
+
+    .footer span {
+      user-select: none;
+    }
+
+    /* Pantalla de estadísticas */
+    .stats {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+
+    .stats h2 {
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .stats-question {
+      text-align: left;
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 8px 12px;
+      box-sizing: border-box;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .stats-question h3 {
+      margin: 0 0 4px 0;
+      font-size: 1rem;
+      color: #ffffff;
+    }
+
+    .stats-question p {
+      margin: 0 0 4px 0;
+      font-size: 0.9rem;
+      opacity: 0.9;
+      color: #ffffff;
+    }
+
+    .stats-question ul {
+      margin: 4px 0 0 16px;
+      padding: 0;
+      font-size: 0.9rem;
+      color: #ffffff;
+    }
+
+    .buttons-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .btn-back {
+      background: #424242;
+      color: #ffffff;
+    }
+
+    .btn-reset {
+      background: #d32f2f;
+      color: #ffffff;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Pantalla principal de la encuesta -->
+    <div id="survey-screen">
+      <h1>Encuesta de satisfacción</h1>
+      <p id="textoPregunta"></p>
+
+      <div class="faces">
+        <div class="face face-1" data-rating="1">
+          <span>😡</span>
+        </div>
+        <div class="face face-2" data-rating="2">
+          <span>😕</span>
+        </div>
+        <div class="face face-3" data-rating="3">
+          <span>😐</span>
+        </div>
+        <div class="face face-4" data-rating="4">
+          <span>😊</span>
+        </div>
+        <div class="face face-5" data-rating="5">
+          <span>😁</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pantalla de gracias (solo después de la ÚLTIMA pregunta) -->
+    <div id="thanks-screen" class="thanks">
+      <h2>¡Gracias por tu respuesta!</h2>
+      <div id="selected-face" class="selected-face"></div>
+      <p>Tu opinión nos ayuda a mejorar.</p>
+      <p style="font-size: 0.9rem; opacity: 0.7;">
+        La pantalla se reiniciará automáticamente.
+      </p>
+    </div>
+
+    <!-- Pantalla de estadísticas (modo administrador) -->
+    <div id="stats-screen" class="stats">
+      <h2>Estadísticas (modo administrador)</h2>
+      <p style="font-size: 0.9rem; opacity: 0.8;">
+        Cada bloque corresponde a una pregunta. Los conteos son independientes por pregunta.
+      </p>
+      <div id="stats-content"></div>
+
+      <div class="buttons-row">
+        <button id="btn-volver" class="btn btn-back">Volver a la encuesta</button>
+        <button id="btn-reset" class="btn btn-reset">Borrar estadísticas</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span id="admin-trigger">Mantén presionado aquí 5s para ver estadísticas</span>
+  </div>
+
+  <script>
+    /* ---------- ELEMENTOS DEL DOM ---------- */
+    const surveyScreen = document.getElementById("survey-screen");
+    const thanksScreen = document.getElementById("thanks-screen");
+    const statsScreen = document.getElementById("stats-screen");
+    const selectedFaceDiv = document.getElementById("selected-face");
+    const textoPregunta = document.getElementById("textoPregunta");
+    const statsContent = document.getElementById("stats-content");
+    const btnVolver = document.getElementById("btn-volver");
+    const btnReset = document.getElementById("btn-reset");
+    const adminTrigger = document.getElementById("admin-trigger");
+
+    let resetTimeout = null;
+    const STORAGE_KEY = "encuesta_por_pregunta_v1";
+
+    /* ---------- PREGUNTAS (PUEDES CAMBIAR ESTO) ---------- */
+    let preguntas = [
+      "¿Qué tan satisfecho estás con nuestro servicio?",
+      "¿Cómo calificarías la atención del personal?",
+      "¿Cómo calificarías la variedad de nuestro producto?",
+      "¿Qué tan probable es que vuelva a comprar con nostros?"
+    ];
+
+    let preguntaActual = 0;
+
+    /* ---------- MANEJO DE LOCALSTORAGE ---------- */
+
+    function crearEstructuraInicial() {
+      // Un objeto con arreglo de preguntas y sus conteos
+      return {
+        preguntas: preguntas.map(text => ({
+          texto: text,
+          counts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, total: 0 }
+        }))
+      };
+    }
+
+    function initStorage() {
+      let dataStr = localStorage.getItem(STORAGE_KEY);
+      if (!dataStr) {
+        const initial = crearEstructuraInicial();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+        return initial;
+      }
+
+      let data = JSON.parse(dataStr);
+
+      // Si cambiaste el número de preguntas, reiniciamos estructura para evitar errores
+      if (!data.preguntas || data.preguntas.length !== preguntas.length) {
+        const initial = crearEstructuraInicial();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+        return initial;
+      }
+
+      return data;
+    }
+
+    function getData() {
+      return initStorage();
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function resetData() {
+      const initial = crearEstructuraInicial();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+      return initial;
+    }
+
+    /* ---------- FLUJO DE PANTALLAS ---------- */
+
+    function mostrarPreguntaActual() {
+      textoPregunta.textContent = preguntas[preguntaActual];
+    }
+
+    function resetEncuestaParaSiguienteCliente() {
+      preguntaActual = 0;
+      mostrarPreguntaActual();
+      thanksScreen.style.display = "none";
+      statsScreen.style.display = "none";
+      surveyScreen.style.display = "block";
+    }
+
+    function getColorForRating(rating) {
+      switch (rating) {
+        case 1: return "#f44336";
+        case 2: return "#ff9800";
+        case 3: return "#ffc107";
+        case 4: return "#8bc34a";
+        case 5: return "#4caf50";
+        default: return "#9e9e9e";
+      }
+    }
+
+    function showThanksScreen(emoji, rating) {
+      selectedFaceDiv.textContent = emoji;
+      selectedFaceDiv.style.background = getColorForRating(rating);
+
+      surveyScreen.style.display = "none";
+      statsScreen.style.display = "none";
+      thanksScreen.style.display = "flex";
+
+      if (resetTimeout) clearTimeout(resetTimeout);
+      resetTimeout = setTimeout(() => {
+        resetEncuestaParaSiguienteCliente();
+      }, 3000);
+    }
+
+    function showStatsScreen() {
+      clearTimeout(resetTimeout);
+      surveyScreen.style.display = "none";
+      thanksScreen.style.display = "none";
+      statsScreen.style.display = "flex";
+      updateStatsScreen();
+    }
+
+    /* ---------- ACTUALIZAR ESTADÍSTICAS EN PANTALLA ---------- */
+
+    function updateStatsScreen() {
+      const data = getData();
+      statsContent.innerHTML = ""; // limpiamos
+
+      data.preguntas.forEach((q, idx) => {
+        const div = document.createElement("div");
+        div.className = "stats-question";
+
+        const total = q.counts.total;
+
+        div.innerHTML = `
+          <h3>Pregunta ${idx + 1}</h3>
+          <p>${q.texto}</p>
+          <p><strong>Total respuestas:</strong> ${total}</p>
+          <ul>
+            <li>😡 Muy malo (1): ${q.counts[1]}</li>
+            <li>😕 Malo (2): ${q.counts[2]}</li>
+            <li>😐 Regular (3): ${q.counts[3]}</li>
+            <li>😊 Bueno (4): ${q.counts[4]}</li>
+            <li>😁 Excelente (5): ${q.counts[5]}</li>
+          </ul>
+        `;
+
+        statsContent.appendChild(div);
+      });
+    }
+
+    /* ---------- CLIC EN CARITAS ---------- */
+
+    document.querySelectorAll(".face").forEach(face => {
+      face.addEventListener("click", () => {
+        const rating = parseInt(face.dataset.rating, 10);
+        const emoji = face.textContent.trim();
+
+        const data = getData();
+        const qData = data.preguntas[preguntaActual];
+
+        qData.counts[rating] += 1;
+        qData.counts.total += 1;
+        saveData(data);
+
+        if (preguntaActual < preguntas.length - 1) {
+          // Aún hay más preguntas
+          preguntaActual++;
+          mostrarPreguntaActual();
+        } else {
+          // Última pregunta: pantalla de gracias
+          showThanksScreen(emoji, rating);
+        }
+      });
+    });
+
+    /* ---------- MODO ADMIN (MANTENER PRESIONADO) ---------- */
+
+    let pressTimer = null;
+
+    adminTrigger.addEventListener("mousedown", () => {
+      pressTimer = setTimeout(() => {
+        showStatsScreen();
+      }, 5000);
+    });
+
+    adminTrigger.addEventListener("mouseup", () => {
+      clearTimeout(pressTimer);
+    });
+
+    adminTrigger.addEventListener("mouseleave", () => {
+      clearTimeout(pressTimer);
+    });
+
+    adminTrigger.addEventListener("touchstart", () => {
+      pressTimer = setTimeout(() => {
+        showStatsScreen();
+      }, 5000);
+    });
+
+    adminTrigger.addEventListener("touchend", () => {
+      clearTimeout(pressTimer);
+    });
+
+    /* ---------- BOTONES STATS ---------- */
+
+    btnVolver.addEventListener("click", () => {
+      resetEncuestaParaSiguienteCliente();
+    });
+
+    btnReset.addEventListener("click", () => {
+      const seguro = confirm("¿Quieres borrar TODAS las estadísticas?");
+      if (seguro) {
+        resetData();
+        updateStatsScreen();
+      }
+    });
+
+    /* ---------- INICIO ---------- */
+    initStorage();
+    resetEncuestaParaSiguienteCliente();
+  </script>
+</body>
+</html>
